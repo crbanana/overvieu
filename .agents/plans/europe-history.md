@@ -1,37 +1,188 @@
-# План: Интерактивный справочник "Historia Europae"
+# Historia Europae — План v2: Масштаб, контент, интерактив, делегирование
 
-## Design Read
-Reading this as: editorial encyclopedia / interactive reference for students & enthusiasts, with a heritage premium language, leaning toward Tailwind v4 + motion + editorial serif (EB Garamond) + ink/terracotta palette.
+> Переписан после обсуждения масштаба (монолит в 1 файле), контента (x5 рост) и интерактива.
 
-Dials: VARIANCE 7 / MOTION 6 / DENSITY 4
+## 0. Design Read (без изменений)
+**Reading this as:** editorial encyclopedia / interactive reference для студентов, учителей и любопытных взрослых, с heritage-премиальным языком, leaning toward Tailwind v4 + motion + editorial serif (EB Garamond justified) + ink/vermillion/prussian palette.
 
-## Структура страниц (SPA tabs)
-- Обзор (hero + эпохи + статистика)
-- Хронология (интерактивный таймлайн 3000 лет, фильтры по эпохам)
-- Карта (интерактивная карта Европы с ползунком времени)
-- Личности (32 фигуры, поиск, фильтры, модалки)
-- Культура (изобретения, искусство, архитектура bento)
-- Атлас войн (карточки конфликтов + детали)
+**Dials:** `VARIANCE 7 / MOTION 6 / DENSITY 4` — асимметрия + мотивированная анимация, без перегруза.
 
-## Визуальная система
-- Palette: Paper #F9F8F6, Ink #0E0E0E, Accent Vermilion #DC2626, Prussian #1E3A5F, Stone #E7E5E4, Gold #C9A86A
-- Fonts: EB Garamond (display serif justified for heritage) + Inter Tight / Geist Sans for UI + JetBrains Mono for dates
-- Layout: asymmetric hero, bento grids, sticky nav, timeline spine
+---
 
-## Компоненты
-- Header nav (single line, 64px)
-- Hero with search + stats
-- Era cards (6 эпох)
-- Timeline vertical + horizontal
-- Map with year slider + empire overlays
-- Figures grid + modal
-- Culture bento
-- Wars atlas
-- Quiz embedded
-- Footer
+## 1. Диагноз текущего состояния (почему переписываем)
 
-## Техника
-- React 19 + Tailwind 4 + motion (from 'motion')
-- useState for page routing
-- useMotionValue not needed, simple state
-- Data arrays inline (eras, events, figures, wars, culture)
+**Проблема:** весь справочник по 2800 годам Европы — в одном `src/App.tsx` ~850 строк.
+- 6 «страниц» через `useState<Page>`, нет URL (`/timeline`, `/map/1815` не существуют)
+- Данные (`ERAS`, `TIMELINE 18`, `FIGURES 12`, `WARS 6`, `CULTURE 6`) хардкодятся над JSX
+- Невозможно наращивать до 250+ сущностей, добавлять поиск/избранное/источники
+- 5 правок в одном файле = конфликты, страх сломать сборку
+
+**Цель v2:** разнести монолит на модули, умножить контент x5 и сделать интерактив «музейным, а не википедийным».
+
+---
+
+## 2. Новая архитектура (разносим монолит)
+
+### 2.1 Структура файлов
+```
+src/
+├── data/
+│   ├── eras.ts          # 6 эпох + 3 подпериода внутри каждой
+│   ├── timeline.ts      # 80-120 событий (тип TimelineEvent)
+│   ├── figures.ts       # 50-60 личностей (тип Figure)
+│   ├── wars.ts          # 18-20 войн + battles[]
+│   ├── culture.ts       # 15-18 сюжетов
+│   ├── states.ts        # NEW 30+ стран (краткий таймлайн каждой)
+│   ├── documents.ts     # NEW 12-15 источников (тексты хартий/договоров)
+│   └── index.ts         # ре-экспорт + типы связей
+├── pages/
+│   ├── Overview.tsx
+│   ├── Timeline.tsx
+│   ├── Map.tsx
+│   ├── Figures.tsx
+│   ├── Culture.tsx
+│   ├── Wars.tsx
+│   ├── Countries.tsx    # NEW
+│   └── Document.tsx     # NEW детальная документа
+├── components/
+│   ├── layout/Header.tsx, Footer.tsx
+│   ├── timeline/EventCard.tsx, EraFilter.tsx, TimelineRibbon.tsx
+│   ├── map/EuropeMap.tsx, YearSlider.tsx, MapLayers.tsx, SplitView.tsx
+│   ├── figures/FigureCard.tsx, FigureModal.tsx, FigureGraph.tsx
+│   ├── culture/CultureBento.tsx, BeforeAfter.tsx
+│   └── ui/Search.tsx, Quiz.tsx, BookmarkTray.tsx
+├── lib/
+│   ├── router.ts        # history.pushState + Bun.serve "/*": index
+│   ├── search.ts        # индекс по всем data/*
+│   └── links.ts         # связи event<->figure<->war<->mapYear
+└── App.tsx              # только роутер + layout (~60 строк)
+```
+
+### 2.2 Роутинг
+- `Bun.serve` уже отдаёт `index.html` на `/*` — используем `history.pushState`
+- URL: `/`, `/timeline?era=renaissance`, `/map/1815`, `/figures/napoleon`, `/wars/thirty-years`, `/countries/france`, `/docs/magna-carta`
+- Deep-link + назад/вперёд работают.
+
+### 2.3 Типы связей (чтобы не плодить изолированные карточки)
+```ts
+type TimelineEvent = { id, year, era, country, title, desc, tag, figureIds[], documentId?, mapYear, image }
+type Figure = { id, name, years, role, era, bio, quote, eventIds[], image }
+type War = { id, name, years, sides, deaths, desc, long, battles: Battle[], mapYears[] }
+// связи резолвятся в lib/links.ts -> "Связанные материалы" на каждой странице
+```
+
+---
+
+## 3. Контент — кратно больше (50 → 250-300 единиц)
+
+| Блок | Было | Станет | Детализация |
+|------|------|--------|-------------|
+| **Eras** | 6 | 6 + 18 подпериодов | Внутри каждой эпохи 3 подпериода (напр. Средневековье: Раннее/Высокое/Позднее) |
+| **Timeline** | 18 | **80-120** | Плотность: Античность 12, Средневековье 18, Ренессанс 15, Просвещение 12, Революции 15, Новейшее 20+. Каждое с image, tag, figureIds, источниками |
+| **Figures** | 12 | **50-60** | Баланс: 40% правители/полководцы, 30% мыслители/учёные, 20% художники/писатели, 10% женщины (Хильдегарда, Лавлейс, Вейль + добавить Кюри, Вулф и тд). Фильтры по эпохе/роли/стране |
+| **Wars** | 6 | **18-20** | Добавить: Пунические, Столетняя (детальнее), Гуситские, Религиозные, Северная, Семилетняя, Крымская, Балканские, Югославия + внутри каждой 2-3 битвы |
+| **Culture** | 6 | **15-18** | Добавить: Схоластика, Барокко, Романтизм, Модерн, Философия (Кант/Гегель), Литература (Данте/Сервантес), Музыка (Бах/Бетховен), Наука (Коперник/Эйнштейн) |
+| **Map срезы** | 8 | **18-20** | Каждые ~100 лет + ключевые: 476, 800, 1096, 1204, 1453, 1492, 1648, 1789, 1815, 1914, 1945, 1991, 2024 |
+| **Countries** | 0 | **NEW 30+** | Франция, Германия, Польша, Италия... — для каждой: 5 ключевых дат, флаг, карта |
+| **Documents** | 0 | **NEW 12-15** | Магна Карта 1215, Золотая Булла 1356, 95 тезисов 1517, Вестфаль 1648, Декларация прав 1789, Кодекс Наполеона 1804, Версаль 1919, Римский договор 1957 — с выдержкой текста |
+
+**Принцип наращивания:** не просто карточки, а *связи* — каждое событие знает своих людей, документ и год на карте.
+
+---
+
+## 4. Интерактивность — как сделать не скучно (музейный + лёгкая игра)
+
+Выбрана гибридная модель: **вдумчивое исследование + 1-2 игровые механики на проверку**.
+
+### 4.1 Приоритет 1 — делаем в v2 (вау-эффект)
+1.  **Карта-машина времени 2.0** (`src/components/map/*`)
+    - Drag/scrub с инерцией, `Autoplay 800→2024 (40с)` с морфом границ (`motion` transform, не прыжки)
+    - Слои: `Границы | Религии | Языки | Империи` — один год, три взгляда
+    - Split-view: шторка сравнивает `1815 vs 1914` на одном экране
+    - Клик по городу → поповер события + кнопка «к ленте»
+2.  **Горизонтальная лента времени** (`TimelineRibbon`)
+    - Drag мышью/пальцем, zoom колесом `Век → Десятилетие`
+    - Ветвление (напр. 1517 → Реформация/Контрреформация двумя цветами)
+    - Виртуализация для 120 событий
+3.  **Граф личностей + Дуэль** (`FigureGraph`)
+    - Force-graph: тянешь Наполеона — тянутся Александр I, Кутузов, Жозефина
+    - Режим «Дуэль»: выбираешь 2 фигуры → экран сравнения (идеи, цитаты, аудио 5с)
+
+### 4.2 Приоритет 2 — вторым слоем
+- **Квиз на каждой эпохе** (5 вопросов, меняет карту/ленту при ответе), прогресс-бар
+- **Before/After слайдер** (Романский → Готика на одном фото)
+- **Лупа артефакта** (3D tilt для Гутенберга, витража)
+- **Мой конспект** — кнопка ☆ → липкая панель внизу (3 события + 2 личности) → экспорт PDF
+- **Scrollytelling** на Overiew: скроллишь — карта на фоне меняется
+
+### 4.3 Мотивация motion (обязательно)
+- `MOTION_INTENSITY 6` → только `transform/opacity`, `useMotionValue` для drag, `prefers-reduced-motion` фолбэк
+- Никаких `window.addEventListener('scroll')`, только `motion/useScroll` / `ScrollTrigger`
+
+---
+
+## 5. Организация работы — делегирование через pi-subagents
+
+Родитель — оркестратор, дети — исполнители в изолированных зонах (1 писатель на 1 папку).
+
+### 5.1 WorkflowScript (3 стадии, async)
+```js
+// Стадия 1: read-only сбор
+await runs.all([
+  { key: "scout",      agent: "scout",    task: "Проинспектировать App.tsx, выписать типы и связи → context.md" },
+  { key: "research",   agent: "researcher", task: "Собрать даты/биографии/границы для 80+ событий → research.md" },
+  { key: "design-audit", agent: "reviewer", task: "Аудит дизайн-системы по design-taste-frontend → findings.md" },
+])
+
+// Стадия 2: параллельная реализация (разные директории, нет конфликтов)
+await runs.all([
+  { key: "data",      agent: "worker", task: "Вынести src/data/*, нарастить timeline 80+ figures 50+, типы связей. Не трогать components." },
+  { key: "map",       agent: "worker", task: "Сделать src/pages/Map.tsx + map/* (autoplay, слои, split-view). Данные из src/data." },
+  { key: "timeline",  agent: "worker", task: "Сделать src/pages/Timeline.tsx + TimelineRibbon (drag/zoom/ветвление). Не трогать карту." },
+  { key: "structure", agent: "worker", task: "Разнести App.tsx на pages/layout, настроить роутинг, Header/Footer, поиск." },
+])
+
+// Стадия 3: валидация + фикс
+const validations = await runs.all([
+  { key: "validate-build", agent: "reviewer", task: "bun run build, типы, роуты — только находки, без правок." },
+  { key: "validate-ux",    agent: "reviewer", task: "Мобилка, a11y, reduced-motion, пустые состояния." },
+])
+await runs.run("fix", { agent: "worker", task: "Исправить только замечания из валидаций: " + validations.map(v=>v.output).join("\n") })
+```
+
+### 5.2 Правила делегирования
+- `async: true` — чат не блокируется, прогресс в `/subagents-fleet`
+- `context: "fresh"` для reviewer — свежий взгляд без замыливания
+- Эскалация: спорные продуктовые решения (дробить Средневековье? Страны vs Быт?) — к родителю, воркер не решает молча
+- Один writer на `cwd` — без worktree достаточно, т.к. зоны не пересекаются
+
+---
+
+## 6. Пошаговый план реализации
+
+| Шаг | Что | Критерий готовности |
+|-----|-----|---------------------|
+| **1** | Разнести структуру + роутинг (без нового контента) | `bun run build` зелёный, URL `/map/1815` работает, App.tsx < 80 строк |
+| **2** | Нарастить `timeline.ts` 18→80, `figures.ts` 12→50 | Поиск находит по всем, связи event<->figure резолвятся |
+| **3** | Карта 2.0 (autoplay/слои/split) | Можно сравнить 1815 vs 1914 шторкой |
+| **4** | Лента drag/zoom + граф личностей | 120 событий скроллятся без лага, граф тянется |
+| **5** | Новые разделы `states` + `documents` + культуры 15 | 250+ единиц контента, «Связанные материалы» на каждой карточке |
+| **6** | Квизы/конспект/PDF + финальный review-loop | 3 ревьюера дают `Merge verdict: OK` |
+
+---
+
+## 7. Чек-лист перед коммитом (из AGENTS.md)
+- [ ] `bun run build` проходит
+- [ ] `agent-browser` скриншот каждой страницы (светлая/тёмная если есть)
+- [ ] `prefers-reduced-motion` проверен
+- [ ] Контент без AI-галлюцинаций (даты/цифры с источниками или помечены mock)
+- [ ] Атомарные коммиты `feat:`, `chore:` + `git status` чист
+
+---
+
+## 8. Открытые вопросы (нужен твой выбор перед стартом шага 2)
+1.  Дробить ли Средневековье на 3 подпериода или оставить 6 эпох плоскими?
+2.  Приоритет нового контента: **Страны (30)** vs **Быт/повседневность по эпохам**?
+3.  Музейный vs игровой баланс — оставляем гибрид (как в §4) или усиливаем игру?
+
+*Следующее действие: после твоего ответа — запускаю Стадию 1 (scout/research) в фоне.*
