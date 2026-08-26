@@ -6,6 +6,7 @@ import { TIMELINE } from "../data/timeline"
 
 export default function TimelinePage() {
   const [eraFilter, setEraFilter] = useState<string>("all")
+  const [zoom, setZoom] = useState<"century" | "decade">("century")
   const filteredTimeline = useMemo(() => (eraFilter === "all" ? TIMELINE : TIMELINE.filter((t) => t.era === eraFilter)), [eraFilter])
 
   return (
@@ -29,6 +30,38 @@ export default function TimelinePage() {
             <div className="text-[11px] opacity-70">{TIMELINE.filter(t=>t.era===e.id).length} событий</div>
           </div>
         ))}
+      </div>
+
+      {/* Horizontal draggable ribbon */}
+      <div className="mt-6 rounded-[20px] bg-white border border-[#E7E5E4] overflow-hidden">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-[#E7E5E4]">
+          <div className="flex items-center gap-2">
+            <span className="text-[11px] tracking-[0.12em] uppercase font-semibold text-[#57534E]">Горизонтальная лента — тяни мышью</span>
+            <span className="hidden sm:inline text-[11px] font-mono bg-[#F9F8F6] border border-[#E7E5E4] px-2 py-0.5 rounded-full">{filteredTimeline.length} событий</span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <span className="text-[11px] font-mono text-[#78716C] hidden sm:inline">Масштаб:</span>
+            <button onClick={() => setZoom("century")} className={`px-3 py-1.5 rounded-full text-[12px] font-medium border ${zoom === "century" ? "bg-[#0E0E0E] text-white border-[#0E0E0E]" : "bg-white border-[#E7E5E4]"}`}>Век</button>
+            <button onClick={() => setZoom("decade")} className={`px-3 py-1.5 rounded-full text-[12px] font-medium border ${zoom === "decade" ? "bg-[#0E0E0E] text-white border-[#0E0E0E]" : "bg-white border-[#E7E5E4]"}`}>Десятилетие</button>
+          </div>
+        </div>
+        <div
+          className={`flex gap-3 overflow-x-auto snap-x snap-mandatory px-4 py-4 cursor-grab active:cursor-grabbing scroll-smooth ${zoom === "century" ? "gap-3" : "gap-4"}`}
+          style={{ scrollbarWidth: "thin" }}
+        >
+          {filteredTimeline.map((ev, idx) => {
+            const era = ERAS.find((e) => e.id === ev.era) ?? ERAS[0]
+            return (
+              <div key={`h-${ev.year}-${idx}`} style={{ width: zoom === "century" ? 280 : 320, minWidth: zoom === "century" ? 280 : 320 }}>
+                <EventCard event={ev} era={era as any} idx={idx} compact />
+              </div>
+            )
+          })}
+        </div>
+        <div className="px-4 pb-3 flex items-center gap-2 text-[11px] font-mono text-[#78716C]">
+          <span className="w-2 h-2 rounded-full bg-[#C9A86A]" /> 1517 — ветвление Реформации выделено золотым бордером
+          <span className="ml-auto hidden sm:inline">← скролл колесом / свайп →</span>
+        </div>
       </div>
 
       <div className="mt-6 md:mt-8 grid lg:grid-cols-[1fr_340px] gap-6">

@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect } from "react"
 import FigureCard from "../components/figures/FigureCard"
+import FigureGraph from "../components/figures/FigureGraph"
 import { ERAS } from "../data/eras"
 import { FIGURES } from "../data/figures"
 
@@ -7,6 +8,8 @@ export default function FiguresPage({ setPage, setEraFilter }: { setPage?: (p: a
   const [figureSearch, setFigureSearch] = useState("")
   const [figureEra, setFigureEra] = useState("all")
   const [selectedFigure, setSelectedFigure] = useState<(typeof FIGURES)[0] | null>(null)
+  const [viewMode, setViewMode] = useState<"grid" | "graph">("grid")
+  const [duel, setDuel] = useState<[string | null, string | null]>([null, null])
 
   useEffect(() => {
     if (selectedFigure) document.body.style.overflow = "hidden"
@@ -23,6 +26,22 @@ export default function FiguresPage({ setPage, setEraFilter }: { setPage?: (p: a
       }),
     [figureSearch, figureEra]
   )
+
+  const duelFigures = useMemo(() => duel.map(n => n ? FIGURES.find(f=>f.name===n) ?? null : null) as [(typeof FIGURES)[0]|null,(typeof FIGURES)[0]|null], [duel])
+
+  const handleSelect = (name: string) => {
+    const fig = FIGURES.find(f=>f.name===name)
+    if (fig) setSelectedFigure(fig)
+  }
+  const toggleDuel = (name: string) => {
+    setDuel(prev => {
+      if (prev[0]===name || prev[1]===name) return [prev[0]===name ? null : prev[0], prev[1]===name ? null : prev[1]]
+      if (!prev[0]) return [name, prev[1]]
+      if (!prev[1]) return [prev[0], name]
+      return [name, null]
+    })
+  }
+  const clearDuel = () => setDuel([null,null])
 
   return (
     <main className="max-w-[1400px] mx-auto px-4 md:px-6 py-6 md:py-8">
@@ -47,11 +66,63 @@ export default function FiguresPage({ setPage, setEraFilter }: { setPage?: (p: a
         </div>
       </div>
 
-      <div className="mt-6 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-5">
-        {filteredFigures.map((f) => (
-          <FigureCard key={f.name} figure={f as any} onClick={() => setSelectedFigure(f)} />
-        ))}
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <div className="inline-flex rounded-full border border-[#E7E5E4] bg-white p-1">
+          <button onClick={()=>setViewMode("grid")} className={`px-4 py-1.5 rounded-full text-[13px] font-medium ${viewMode==="grid" ? "bg-[#0E0E0E] text-white" : "text-[#57534E]"}`}>Сетка</button>
+          <button onClick={()=>setViewMode("graph")} className={`px-4 py-1.5 rounded-full text-[13px] font-medium ${viewMode==="graph" ? "bg-[#0E0E0E] text-white" : "text-[#57534E]"}`}>Граф</button>
+        </div>
+        <span className="text-[11px] font-mono text-[#78716C]">{filteredFigures.length} показано</span>
+        {(duel[0]||duel[1]) && (
+          <span className="ml-2 inline-flex items-center gap-2 text-[12px]">
+            <span className="font-mono bg-white border border-[#E7E5E4] px-2 py-1 rounded-full">Дуэль: {[duel[0],duel[1]].filter(Boolean).join(" vs ") || "—"}</span>
+            <button onClick={clearDuel} className="px-3 py-1.5 rounded-full bg-[#F9F8F6] border border-[#E7E5E4] text-[12px] font-medium">Сбросить</button>
+          </span>
+        )}
       </div>
+
+      {duel[0] && duel[1] && duelFigures[0] && duelFigures[1] && (
+        <div className="mt-4 rounded-[20px] bg-[#0E0E0E] text-white p-4 md:p-6">
+          <div className="flex items-center justify-between">
+            <div className="text-[11px] tracking-[0.14em] uppercase opacity-60">Дуэль — сравнение</div>
+            <button onClick={clearDuel} className="text-[12px] px-3 py-1 rounded-full bg-white/10 border border-white/15">✕ закрыть</button>
+          </div>
+          <div className="mt-3 grid md:grid-cols-2 gap-4">
+            {duelFigures.map((f, i)=> f ? (
+              <div key={f.name + i} className="rounded-2xl bg-white text-[#0E0E0E] p-4 flex gap-4">
+                <img src={f.img} alt={f.name} className="w-20 h-20 rounded-xl object-cover border border-[#E7E5E4] shrink-0" />
+                <div>
+                  <div className="font-display font-bold text-[16px] leading-tight">{f.name}</div>
+                  <div className="text-[12px] text-[#57534E]">{f.role} • {f.years}</div>
+                  <div className="text-[11px] font-mono mt-1 px-2 py-1 rounded-full bg-[#F9F8F6] border border-[#E7E5E4] inline-flex" style={{ color: f.color, borderColor: f.color+"40" }}>{ERAS.find(e=>e.id===f.era)?.label}</div>
+                  <p className="text-[13px] leading-relaxed text-[#57534E] mt-2 line-clamp-3">{f.bio}</p>
+                </div>
+              </div>
+            ) : null)}
+          </div>
+          <div className="mt-3 text-[12px] opacity-70">Подсказка: выбери двух из графа или сетки кнопкой «Сравнить», затем сравни биографии.</div>
+        </div>
+      )}
+
+      {viewMode==="graph" ? (
+        <div className="mt-6">
+          <FigureGraph figures={filteredFigures as any} selectedId={selectedFigure?.name} duel={duel} onSelect={handleSelect} />
+          <div className="mt-3 flex flex-wrap gap-2">
+            {filteredFigures.slice(0,6).map(f=> (
+              <button key={f.name+"duel"} onClick={()=>toggleDuel(f.name)} className={`px-3 py-1.5 rounded-full border text-[12px] font-medium ${duel.includes(f.name) ? "bg-[#0E0E0E] text-white border-[#0E0E0E]" : "bg-white border-[#E7E5E4]"}`}>{duel.includes(f.name) ? "✓ " : "+ "}{f.name}</button>
+            ))}
+            <span className="text-[11px] text-[#78716C] self-center">— нажми чтобы добавить в дуэль (макс 2)</span>
+          </div>
+        </div>
+      ) : (
+        <div className="mt-6 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-5">
+          {filteredFigures.map((f) => (
+            <div key={f.name} className="relative">
+              <FigureCard figure={f as any} onClick={() => setSelectedFigure(f)} />
+              <button onClick={()=>toggleDuel(f.name)} className={`absolute top-2 right-2 w-7 h-7 rounded-full grid place-items-center text-[11px] font-bold border shadow ${duel.includes(f.name) ? "bg-[#0E0E0E] text-white border-[#0E0E0E]" : "bg-white/90 border-[#E7E5E4] text-[#0E0E0E]"}`} title="Добавить в дуэль">⚔</button>
+            </div>
+          ))}
+        </div>
+      )}
       {filteredFigures.length === 0 && (
         <div className="mt-10 rounded-[20px] bg-white border border-dashed border-[#E7E5E4] p-10 text-center">
           <div className="font-semibold">Ничего не найдено</div>
@@ -86,6 +157,7 @@ export default function FiguresPage({ setPage, setEraFilter }: { setPage?: (p: a
                 </div>
                 <div className="mt-4 flex gap-2">
                   <button onClick={() => setSelectedFigure(null)} className="flex-1 h-10 rounded-full bg-[#0E0E0E] text-white font-semibold text-sm">Закрыть</button>
+                  <button onClick={() => toggleDuel(selectedFigure.name)} className={`h-10 px-5 rounded-full border font-medium text-sm ${duel.includes(selectedFigure.name) ? "bg-[#0E0E0E] text-white border-[#0E0E0E]" : "bg-white border-[#E7E5E4]"}`}>{duel.includes(selectedFigure.name) ? "В дуэли ✓" : "В дуэль ⚔"}</button>
                   <button onClick={() => { setSelectedFigure(null); setEraFilter?.(selectedFigure.era); setPage?.("timeline") }} className="h-10 px-5 rounded-full bg-white border border-[#E7E5E4] font-medium text-sm">К эпохе →</button>
                 </div>
               </div>
