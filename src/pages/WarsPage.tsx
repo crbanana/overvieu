@@ -7,6 +7,8 @@ const WARS = [
   { name: "Холодная война", years: "1947—1991", sides: "НАТО vs ОВД", deaths: "прокси-войны", desc: "Берлин, Куба, космос. Война без прямых выстрелов в Европе.", long: "Железный занавес, гонка вооружений и мирное падение стены." },
 ]
 
+import QuizBlock from "../components/ui/QuizBlock"
+
 export default function WarsPage({ setPage }: { setPage: (p: any) => void }) {
   return (
     <main className="max-w-[1400px] mx-auto px-4 md:px-6 py-6 md:py-8">
@@ -49,6 +51,18 @@ export default function WarsPage({ setPage }: { setPage: (p: any) => void }) {
             </div>
           </div>
         ))}
+      </div>
+
+      <div className="mt-6">
+        <QuizBlock
+          title="Квиз по войнам"
+          questions={[
+            { q: "Сколько длилась Столетняя война?", a: ["~30 лет", "~116 лет", "~50 лет", "~200 лет"], correct: 1, explain: "1337—1453 — 116 лет с перемириями." },
+            { q: "Чем завершилась Тридцатилетняя война?", a: ["Версалем", "Вестфальским миром", "Венским конгрессом", "Аугсбургским миром"], correct: 1 },
+            { q: "Где был пик Наполеоновских войн — 1812?", a: ["Аустерлиц", "Ватерлоо", "Бородино", "Лейпциг"], correct: 2 },
+            { q: "Когда началась Вторая мировая в Европе?", a: ["1938", "1939", "1940", "1941"], correct: 1 },
+          ]}
+        />
       </div>
 
       <div className="mt-6 rounded-[20px] border border-[#E7E5E4] bg-[#FFFBEB] p-5 flex gap-4 items-start">

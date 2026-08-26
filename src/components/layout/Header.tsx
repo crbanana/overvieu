@@ -13,6 +13,7 @@ type Props = {
 export default function Header({ page, setPage, searchQuery, setSearchQuery, mobileNav, setMobileNav, navItems }: Props) {
   return (
     <header className="sticky top-0 z-40 bg-[#F9F8F6]/90 backdrop-blur-xl border-b border-[#E7E5E4]">
+      <div className="absolute left-0 bottom-0 h-[2px] bg-[#DC2626] w-[33%]" aria-hidden />
       <div className="max-w-[1400px] mx-auto px-4 md:px-6 h-[64px] flex items-center gap-6">
         <button onClick={() => setPage("overview")} className="flex items-center gap-3 shrink-0">
           <div className="w-9 h-9 bg-[#0E0E0E] text-[#F9F8F6] grid place-items-center rounded-[9px] font-display font-bold text-[18px] leading-none">

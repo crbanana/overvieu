@@ -113,6 +113,57 @@ export default function OverviewPage({ setPage, setEraFilter, setMapYear }: { se
         </div>
       </section>
 
+      {/* Scrollytelling: Прокрути историю */}
+      <section className="max-w-[1400px] mx-auto px-4 md:px-6 py-8">
+        <div className="rounded-[24px] bg-white border border-[#E7E5E4] overflow-hidden">
+          <div className="px-6 md:px-8 pt-6 pb-2">
+            <div className="text-[11px] tracking-[0.14em] uppercase font-semibold text-[#78716C]">Прокрути историю</div>
+            <h2 className="font-display text-[26px] md:text-[30px] font-bold tracking-tight mt-1">Четыре шага — от агоры до ЕС</h2>
+            <p className="text-[13px] text-[#57534E] mt-1 max-w-[60ch]">Слева — условная карта, справа — путь. Визуально подсвечиваются эпохи (статичная демонстрация scrollytelling).</p>
+          </div>
+          <div className="grid md:grid-cols-[360px_1fr] gap-6 p-6 md:p-8 pt-4">
+            {/* sticky map card */}
+            <div className="md:sticky md:top-[88px] self-start">
+              <div className="w-full h-[200px] rounded-2xl overflow-hidden bg-[#0E0E0E] border border-[#E7E5E4] relative">
+                <div className="absolute inset-0 bg-[#DDE7F3]" />
+                <div className="absolute inset-[10%] rounded-2xl bg-[#F9F8F6] border border-[#D6D3D1] overflow-hidden">
+                  <div className="absolute left-[18%] top-[32%] w-[14%] h-[10%] rounded-[8px] bg-[#DC2626]/80 border border-white/30 grid place-items-center text-[8px] font-bold text-white">ФРА</div>
+                  <div className="absolute left-[42%] top-[28%] w-[18%] h-[14%] rounded-[10px] bg-[#1E3A5F]/70 border border-white/20 grid place-items-center text-[8px] font-bold text-white">ГЕР</div>
+                  <div className="absolute left-[58%] top-[18%] w-[30%] h-[22%] rounded-[14px] bg-[#14532D]/60 border border-white/20 grid place-items-center text-[8px] font-bold text-white">РОС</div>
+                </div>
+                <div className="absolute bottom-2 left-2 right-2 bg-white rounded-xl px-3 py-2 flex items-center justify-between">
+                  <span className="text-[11px] font-mono font-bold">1815</span>
+                  <span className="text-[11px] font-semibold">Концерт держав</span>
+                </div>
+              </div>
+              <div className="mt-3 text-[12px] leading-relaxed text-[#57534E]">Карта — учебная схема. Листай шаги справа.</div>
+            </div>
+            {/* steps with connect line */}
+            <div className="relative pl-6">
+              <div className="absolute left-[11px] top-2 bottom-2 w-px bg-[#E7E5E4]" />
+              {[
+                { n: "I", title: "Античность", dates: "800 до н.э. — 476", desc: "Полис, республика, право. Афины и Рим задают язык Европы.", color: "#1E3A5F", active: true },
+                { n: "II", title: "Средневековье", dates: "476 — 1492", desc: "Франки, крестовые походы, готика. Европа собирается из осколков.", color: "#7C2D12", active: false },
+                { n: "III", title: "Новое время", dates: "1492 — 1914", desc: "Печать, Реформация, Просвещение, империи и революции.", color: "#14532D", active: false },
+                { n: "IV", title: "Сегодня", dates: "1914 — 2024", desc: "Мировые войны, холодная война, ЕС — 27 стран и 450 млн людей.", color: "#0F172A", active: false },
+              ].map((s) => (
+                <div key={s.n} className={`relative pl-6 pb-6 last:pb-0 ${s.active ? "" : "opacity-90"}`}>
+                  <div className={`absolute left-0 top-1 w-6 h-6 rounded-full grid place-items-center text-[11px] font-bold border-2 ${s.active ? "bg-[#DC2626] text-white border-[#DC2626]" : "bg-white text-[#57534E] border-[#E7E5E4]"}`}>{s.n}</div>
+                  <div className={`rounded-2xl border p-4 ${s.active ? "bg-[#0E0E0E] text-white border-[#0E0E0E]" : "bg-[#F9F8F6] border-[#E7E5E4]"}`}>
+                    <div className="flex items-center gap-2">
+                      <span className={`w-2 h-2 rounded-full ${s.active ? "bg-[#DC2626]" : ""}`} style={!s.active ? { background: s.color } : undefined} />
+                      <span className={`text-[11px] font-mono ${s.active ? "text-white/70" : "text-[#78716C]"}`}>{s.dates}</span>
+                    </div>
+                    <div className="font-display font-bold text-[16px] mt-1">{s.title}</div>
+                    <div className={`text-[13px] leading-relaxed mt-1 ${s.active ? "text-white/70" : "text-[#57534E]"}`}>{s.desc}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section className="max-w-[1400px] mx-auto px-4 md:px-6 py-8">
         <div className="flex items-end justify-between gap-4 mb-6">
           <h2 className="font-display text-[28px] md:text-[36px] font-bold tracking-tight leading-none">Шесть эпох</h2>

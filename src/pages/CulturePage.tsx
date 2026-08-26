@@ -7,6 +7,8 @@ const CULTURE = [
   { title: "Кино Европы", period: "1895 — сегодня", desc: "От Люмьеров до новой волны. Канны с 1946 года.", img: "https://picsum.photos/seed/cinema/600/400", stat: "2 500", statLabel: "фильмов в год" },
 ]
 
+import QuizBlock from "../components/ui/QuizBlock"
+
 export default function CulturePage({ setPage }: { setPage: (p: any) => void }) {
   return (
     <main className="max-w-[1400px] mx-auto px-4 md:px-6 py-6 md:py-8">
@@ -67,6 +69,18 @@ export default function CulturePage({ setPage }: { setPage: (p: any) => void }) 
             <div className="text-[12px] opacity-80">1 книга = 1 день</div>
           </div>
         </div>
+      </div>
+
+      <div className="mt-6">
+        <QuizBlock
+          title="Квиз по культуре"
+          questions={[
+            { q: "Когда Гутенберг запустил печатный станок?", a: ["1440", "1492", "1517", "1648"], correct: 0, explain: "Около 1440 в Майнце — революция тиражирования." },
+            { q: "Когда зародилась готика?", a: ["VIII в.", "XII в.", "XV в.", "XVIII в."], correct: 1, explain: "Сен-Дени, около 1140 — XII век." },
+            { q: "Где и когда возник Баухауз?", a: ["Берлин 1900", "Веймар 1919", "Париж 1925", "Вена 1905"], correct: 1 },
+            { q: "Где родилась опера?", a: ["Венеция 1637", "Флоренция 1598", "Неаполь 1650", "Лондон 1700"], correct: 1 },
+          ]}
+        />
       </div>
     </main>
   )
