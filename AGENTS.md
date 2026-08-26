@@ -317,6 +317,15 @@ preload = ["./setup.ts"]
 - **Сломался `bun.lock`** → удали и `bun install` заново, не правь руками.
 - **Забыл `trustedDependencies`** → lifecycle скрипты не выполнились, добавь пакет в `trustedDependencies`.
 
+## 7. Планы
+
+**Правило: все планы пиши в `.agents/plans/<название>.md`.**
+
+- Каждый план — отдельный файл в директории `.agents/plans/`
+- Имя файла — `kebab-case` по названию задачи/фичи: `.agents/plans/hero-redesign.md`, `.agents/plans/auth-flow.md`
+- Создавай директорию, если её нет: `mkdir -p .agents/plans`
+- Не пиши планы в корень проекта, в `docs/` или в `/tmp` — только в `.agents/plans/`
+
 ## Общие правила проекта
 
 - Стек: `Bun` + `React 19` + `Tailwind CSS 4` + `TypeScript 7`
