@@ -1,0 +1,34 @@
+name: overvieu
+
+services:
+  overvieu-app:
+    build: .
+    image: overvieu-app:latest
+    container_name: overvieu-app
+    restart: unless-stopped
+    # Exposed only to localhost; nginx (127.0.0.1:8080) proxies here by Host.
+    ports:
+      - "127.0.0.1:8001:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+    healthcheck:
+      test:
+        - CMD
+        - bun
+        - -e
+        - "fetch('http://localhost:3000/api/hello').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
